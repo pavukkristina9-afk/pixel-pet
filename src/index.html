@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     html, body {
       width: 100%; height: 100%;
       background: transparent;
@@ -11,85 +11,361 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-end;
     }
 
+    #island {
+      margin-top: 6px;
+      width: 260px;
+      height: 36px;
+      background: rgba(18, 18, 22, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    #island.expanded {
+      width: 440px;
+      height: 185px;
+      border-radius: 24px;
+    }
+
+    .island-bar {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .bar-left { display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 170px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #FF8C42; flex-shrink: 0; }
+    .dot.playing { animation: pulse 1.2s infinite; background: #4ade80; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.4); } }
+
+    .bar-right { display: flex; align-items: center; gap: 10px; color: #a1a1aa; font-weight: 500; }
+
+    .island-body {
+      padding: 8px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      height: 100%;
+    }
+    #island.expanded .island-body { opacity: 1; }
+
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+    .tab {
+      background: transparent; border: none; color: #a1a1aa; font-size: 11px;
+      padding: 4px 10px; border-radius: 10px; cursor: pointer; transition: 0.15s;
+    }
+    .tab.active { background: rgba(255, 140, 66, 0.2); color: #FF8C42; font-weight: 600; }
+
+    .panel { display: none; flex: 1; align-items: center; justify-content: space-between; }
+    .panel.active { display: flex; }
+
+    .track-info { overflow: hidden; max-width: 240px; }
+    .track-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 12px; color: #a1a1aa; margin-top: 2px; }
+    .media-btns { display: flex; gap: 8px; }
+    .btn {
+      background: rgba(255,255,255,0.08); border: none; color: #fff;
+      width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 13px;
+    }
+    .btn:hover { background: #FF8C42; color: #121216; }
+
+    .timer-display { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .timer-controls { display: flex; gap: 6px; }
+    .pill-btn {
+      background: rgba(255,255,255,0.1); border: none; color: #fff;
+      padding: 6px 12px; border-radius: 12px; font-size: 12px; cursor: pointer;
+    }
+    .pill-btn:hover { background: #FF8C42; color: #121216; }
+
+    .weather-box { display: flex; align-items: center; gap: 14px; }
+    .temp { font-size: 28px; font-weight: 700; color: #FF8C42; }
+    .weather-desc { font-size: 13px; color: #e4e4e7; }
+
+    .todo-wrap { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+    .todo-input-row { display: flex; gap: 6px; }
+    .todo-input {
+      flex: 1; background: rgba(255,255,255,0.08); border: none; border-radius: 8px;
+      padding: 5px 10px; color: #fff; font-size: 12px; outline: none;
+    }
+    .todo-list { display: flex; flex-direction: column; gap: 4px; max-height: 62px; overflow-y: auto; }
+    .todo-item {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; background: rgba(255,255,255,0.04); padding: 3px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .todo-item.done { text-decoration: line-through; color: #71717a; }
+
     #pet-zone {
-      position: relative;
-      width: 120px;
-      height: 130px;
+      position: absolute;
+      top: 42px;
+      left: 315px;
+      width: 70px;
+      height: 75px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
       cursor: grab;
+      transition: left 0.4s linear, top 0.28s;
+      z-index: 20;
     }
     #pet-zone:active { cursor: grabbing; }
 
     #pet {
-      width: 77px;
-      height: 63px;
+      width: 55px;
+      height: 45px;
       image-rendering: pixelated;
-      animation: idle 0.9s steps(2) infinite;
-      transition: transform 0.1s;
+      animation: idle 0.8s steps(2) infinite;
     }
-    #pet:active { transform: scale(0.92); }
-
-    @keyframes idle {
-      0% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
+    @keyframes idle { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
     .heart {
       position: absolute;
-      width: 21px;
-      height: 18px;
+      width: 16px;
+      height: 14px;
       pointer-events: none;
-      animation: floatUp 1s ease-out forwards;
+      animation: floatUp 0.9s ease-out forwards;
     }
-
     @keyframes floatUp {
       0% { opacity: 1; transform: translateY(0) scale(0.8); }
-      100% { opacity: 0; transform: translateY(-55px) scale(1.2); }
+      100% { opacity: 0; transform: translateY(-40px) scale(1.2); }
     }
   </style>
 </head>
 <body>
-  <div id="pet-zone" title="ЛКМ — погладить / тащить, ПКМ — закрыть">
-    <svg id="pet" viewBox="0 0 11 9" xmlns="http://w3.org">
-      <path fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
-      <path fill="#1E1E24" d="M3,3h1v2h-1z M7,3h1v2h-1z"/>
-    </svg>
-  </div>
 
-  <script>
+  <div id="island" class="interactive">
+    <div class="island-bar">
+      <div class="bar-left">
+        <div id="music-dot" class="dot"></div>
+        <span id="mini-track">Kapsula</span>
+      </div>
+      <div class="bar-right">
+        <span id="mini-timer">25:00</span>
+        <span id="mini-weather">--°</span>
+      </div>
+    </div>
+
+    <div class="island-body">
+      <div class="tabs">
+        <button class="tab active" data-tab="music">Музыка</button>
+        <button class="tab" data-tab="timer">Помодоро</button>
+        <button class="tab" data-tab="weather">Погода</button>
+        <button class="tab" data-tab="todo">Задачи</button>
+      </div>
+
+      <div id="panel-music" class="panel active">
+        <div class="track-info">
+          <div id="track-title" class="track-title">Нет активного трека</div>
+          <div id="track-artist" class="track-artist">Включи музыку в браузере или плеере</div>
+        </div>
+        <div class="media-btns">
+          <button class="btn" onclick="mediaCmd('prev')">⏮</button>
+          <button class="btn" id="play-btn" onclick="mediaCmd('toggle')">⏯</button>
+          <button class="btn" onclick="mediaCmd('next')">⏭</button>
+        </div>
+      </div>
+
+      <div id="panel-timer" class="panel">
+        <div id="timer-display" class="timer-display">25:00</div>
+        <div class="timer-controls">
+          <button class="pill-btn" id="timer-start" onclick="toggleTimer()">Старт</button>
+          <button class="pill-btn" onclick="resetTimer(25)">25м</button>
+          <button class="pill-btn" onclick="resetTimer(5)">5м</button>
+        </div>
+      </div>
+
+      <div id="panel-weather" class="panel">
+        <div class="weather-box">
+          <div id="weather-temp" class="temp">--°</div>
+          <div>
+            <div id="weather-desc" class="weather-desc">Загрузка погоды...</div>
+            <div style="font-size:11px; color:#a1a1aa; margin-top:2px;">Череповец</div>
+          </div>
+        </div>
+        <button class="pill-btn" onclick="loadWeather()">Обновить</button>
+      </div>
+
+      <div id="panel-todo" class="panel todo-wrap">
+        <div class="todo-input-row">
+          <input id="todo-input" class="todo-input" placeholder="Новая задача + Enter..." />
+        </div>
+        <div id="todo-list" class="todo-list"></div>
+      </div>  <script>
     const { getCurrentWindow } = window.__TAURI__.window;
+    const { invoke } = window.__TAURI__.core;
     const appWindow = getCurrentWindow();
-    const zone = document.getElementById('pet-zone');
 
+    let isIgnoring = false;
+    document.addEventListener('mousemove', async (e) => {
+      const overInteractive = e.target.closest('.interactive');
+      if (overInteractive && isIgnoring) {
+        isIgnoring = false;
+        await appWindow.setIgnoreCursorEvents(false);
+      } else if (!overInteractive && !isIgnoring) {
+        isIgnoring = true;
+        await appWindow.setIgnoreCursorEvents(true);
+      }
+    });
+
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    const island = document.getElementById('island');
+    const petZone = document.getElementById('pet-zone');
+    island.addEventListener('mouseenter', () => {
+      island.classList.add('expanded');
+      petZone.style.top = '192px';
+    });
+    island.addEventListener('mouseleave', () => {
+      island.classList.remove('expanded');
+      petZone.style.top = '42px';
+    });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab, .panel').forEach(el => el.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    const petSvg = document.getElementById('pet');
     function spawnHearts() {
       for (let i = 0; i < 3; i++) {
         const heart = document.createElementNS('http://w3.org', 'svg');
         heart.setAttribute('viewBox', '0 0 7 6');
         heart.classList.add('heart');
-        heart.style.left = (25 + Math.random() * 50) + 'px';
-        heart.style.bottom = '65px';
+        heart.style.left = (10 + Math.random() * 35) + 'px';
+        heart.style.bottom = '45px';
         heart.innerHTML = '<path fill="#FF5A78" d="M1,0h2v1h-2z M4,0h2v1h-2z M0,1h7v2h-7z M1,3h5v1h-5z M2,4h3v1h-3z M3,5h1v1h-1z"/>';
-        zone.appendChild(heart);
-        setTimeout(() => heart.remove(), 1000);
+        petZone.appendChild(heart);
+        setTimeout(() => heart.remove(), 900);
       }
     }
 
-    zone.addEventListener('mousedown', async (e) => {
+    let petX = 315;
+    setInterval(() => {
+      if (Math.random() > 0.45) {
+        const step = (Math.random() - 0.5) * 140;
+        petX = Math.max(120, Math.min(520, petX + step));
+        petSvg.style.transform = step < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+        petZone.style.left = petX + 'px';
+      }
+    }, 2800);
+
+    petZone.addEventListener('mousedown', async (e) => {
       if (e.button === 0) {
         spawnHearts();
         await appWindow.startDragging();
+      } else if (e.button === 2) {
+        await appWindow.close();
       }
     });
 
-    zone.addEventListener('contextmenu', async (e) => {
-      e.preventDefault();
-      await appWindow.close();
+    async function updateMedia() {
+      try {
+        const info = await invoke('get_media_info');
+        document.getElementById('track-title').textContent = info.title;
+        document.getElementById('track-artist').textContent = info.artist;
+        document.getElementById('mini-track').textContent = info.playing ? info.title : 'Kapsula';
+        document.getElementById('music-dot').classList.toggle('playing', info.playing);
+      } catch (e) {}
+    }
+    async function mediaCmd(action) {
+      await invoke('media_action', { action });
+      setTimeout(updateMedia, 300);
+    }
+    setInterval(updateMedia, 2000);
+    updateMedia();
+
+    let seconds = 25 * 60;
+    let timerId = null;
+    function renderTimer() {
+      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+      document.getElementById('mini-timer').textContent = `${m}:${s}`;
+    }
+    function toggleTimer() {
+      const btn = document.getElementById('timer-start');
+      if (timerId) {
+        clearInterval(timerId); timerId = null; btn.textContent = 'Старт';
+      } else {
+        btn.textContent = 'Пауза';
+        timerId = setInterval(() => {
+          if (seconds > 0) { seconds--; renderTimer(); }
+          else { clearInterval(timerId); timerId = null; btn.textContent = 'Старт'; spawnHearts(); }
+        }, 1000);
+      }
+    }
+    function resetTimer(mins) {
+      clearInterval(timerId); timerId = null;
+      document.getElementById('timer-start').textContent = 'Старт';
+      seconds = mins * 60; renderTimer();
+    }
+
+    async function loadWeather() {
+      try {
+        const res = await fetch('https://open-meteo.com');
+        const data = await res.json();
+        const t = Math.round(data.current.temperature_2m);
+        const code = data.current.weather_code;
+        const desc = code === 0 ? 'Ясно' : code < 4 ? 'Облачно' : code < 70 ? 'Дождь' : 'Снег';
+        document.getElementById('weather-temp').textContent = `${t > 0 ? '+' : ''}${t}°`;
+        document.getElementById('mini-weather').textContent = `${t > 0 ? '+' : ''}${t}°`;
+        document.getElementById('weather-desc').textContent = desc;
+      } catch (e) {}
+    }
+    loadWeather();
+    setInterval(loadWeather, 1800000);
+
+    let todos = JSON.parse(localStorage.getItem('kapsula_todos') || '[]');
+    const todoInput = document.getElementById('todo-input');
+    const todoList = document.getElementById('todo-list');
+
+    function renderTodos() {
+      localStorage.setItem('kapsula_todos', JSON.stringify(todos));
+      todoList.innerHTML = '';
+      todos.forEach((t, idx) => {
+        const div = document.createElement('div');
+        div.className = 'todo-item' + (t.done ? ' done' : '');
+        div.innerHTML = `<span onclick="toggleTodo(${idx})">${t.text}</span><span style="color:#ff5a78;padding:0 4px" onclick="delTodo(${idx})">×</span>`;
+        todoList.appendChild(div);
+      });
+    }
+    todoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && todoInput.value.trim()) {
+        todos.push({ text: todoInput.value.trim(), done: false });
+        todoInput.value = '';
+        renderTodos();
+      }
     });
+    window.toggleTodo = (i) => { todos[i].done = !todos[i].done; renderTodos(); };
+    window.delTodo = (i) => { todos.splice(i, 1); renderTodos(); };
+    renderTodos();
   </script>
 </body>
 </html>
+
+    </div>
+  </div>
+
+  <div id="pet-zone" class="interactive" title="ЛКМ — погладить / тащить, ПКМ — закрыть">
+    <svg id="pet" viewBox="0 0 11 9" xmlns="http://w3.org">
+      <path fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
+      <path fill="#1E1E24" d="M3,3h1v2h-1z M7,3h1v2h-1z"/>
+    </svg>
+  </div>
