@@ -17,18 +17,20 @@ jobs:
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: src/src-tauri
 
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2.0.0"
 
       - name: Create Cat Icon
+        working-directory: src
         run: |
           pip install pillow
           python -c "from PIL import Image, ImageDraw; img = Image.new('RGBA', (512, 512), (0,0,0,0)); d = ImageDraw.Draw(img); d.rounded_rectangle([32,32,480,480], radius=90, fill='#1E1E24'); p = 32; ox, oy = 80, 112; rows = ['01000000010','01100000110','01111111110','11121112111','11121112111','11111111111','01111111110','00110001100','00110001100']; [d.rectangle([ox+c*p, oy+r*p, ox+(c+1)*p-1, oy+(r+1)*p-1], fill='#FF8C42' if v=='1' else '#1E1E24') for r, row in enumerate(rows) for c, v in enumerate(row) if v!='0']; img.save('app-icon.png')"
           cargo tauri icon app-icon.png
 
       - name: Build Tauri App
+        working-directory: src
         run: cargo tauri build --bundles nsis
 
       - name: Upload EXE
@@ -36,5 +38,5 @@ jobs:
         with:
           name: PixelPet-Windows
           path: |
-            src-tauri/target/release/*.exe
-            src-tauri/target/release/bundle/nsis/*.exe
+            src/src-tauri/target/release/*.exe
+            src/src-tauri/target/release/bundle/nsis/*.exe
