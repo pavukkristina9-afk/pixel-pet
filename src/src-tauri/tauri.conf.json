@@ -1,0 +1,32 @@
+{
+  "$schema": "https://tauri.app",
+  "productName": "PixelPet",
+  "version": "0.1.0",
+  "identifier": "com.devtxt.pixelpet",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "PixelPet",
+        "width": 140,
+        "height": 150,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"]
+  }
+}
