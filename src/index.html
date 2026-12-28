@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    #pet-zone {
+      position: relative;
+      width: 120px;
+      height: 130px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      cursor: grab;
+    }
+    #pet-zone:active { cursor: grabbing; }
+
+    #pet {
+      width: 77px;
+      height: 63px;
+      image-rendering: pixelated;
+      animation: idle 0.9s steps(2) infinite;
+      transition: transform 0.1s;
+    }
+    #pet:active { transform: scale(0.92); }
+
+    @keyframes idle {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .heart {
+      position: absolute;
+      width: 21px;
+      height: 18px;
+      pointer-events: none;
+      animation: floatUp 1s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-55px) scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+  <div id="pet-zone" title="ЛКМ — погладить / тащить, ПКМ — закрыть">
+    <svg id="pet" viewBox="0 0 11 9" xmlns="http://w3.org">
+      <path fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
+      <path fill="#1E1E24" d="M3,3h1v2h-1z M7,3h1v2h-1z"/>
+    </svg>
+  </div>
+
+  <script>
+    const { getCurrentWindow } = window.__TAURI__.window;
+    const appWindow = getCurrentWindow();
+    const zone = document.getElementById('pet-zone');
+
+    function spawnHearts() {
+      for (let i = 0; i < 3; i++) {
+        const heart = document.createElementNS('http://w3.org', 'svg');
+        heart.setAttribute('viewBox', '0 0 7 6');
+        heart.classList.add('heart');
+        heart.style.left = (25 + Math.random() * 50) + 'px';
+        heart.style.bottom = '65px';
+        heart.innerHTML = '<path fill="#FF5A78" d="M1,0h2v1h-2z M4,0h2v1h-2z M0,1h7v2h-7z M1,3h5v1h-5z M2,4h3v1h-3z M3,5h1v1h-1z"/>';
+        zone.appendChild(heart);
+        setTimeout(() => heart.remove(), 1000);
+      }
+    }
+
+    zone.addEventListener('mousedown', async (e) => {
+      if (e.button === 0) {
+        spawnHearts();
+        await appWindow.startDragging();
+      }
+    });
+
+    zone.addEventListener('contextmenu', async (e) => {
+      e.preventDefault();
+      await appWindow.close();
+    });
+  </script>
+</body>
+</html>
