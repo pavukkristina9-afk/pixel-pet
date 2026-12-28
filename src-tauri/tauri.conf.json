@@ -1,7 +1,7 @@
 {
   "$schema": "https://tauri.app",
   "productName": "PixelPet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.devtxt.pixelpet",
   "build": {
     "frontendDist": "../src"
@@ -10,9 +10,12 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "PixelPet",
-        "width": 140,
-        "height": 150,
+        "label": "main",
+        "title": "Kapsula & PixelPet",
+        "width": 700,
+        "height": 280,
+        "center": true,
+        "y": 0,
         "transparent": true,
         "decorations": false,
         "alwaysOnTop": true,
