@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default permissions for PixelPet and Kapsula",
+  "description": "Default permissions for PixelPet",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
     "core:window:allow-close",
-    "core:window:allow-set-size"
+    "core:window:allow-set-size",
+    "core:window:allow-set-always-on-top"
   ]
 }
