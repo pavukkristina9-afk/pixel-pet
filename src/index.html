@@ -191,7 +191,7 @@
           <div id="weather-temp" class="temp">--°</div>
           <div>
             <div id="weather-desc" class="weather-desc">Загрузка погоды...</div>
-            <div style="font-size:11px; color:#a1a1aa; margin-top:2px;">Череповец</div>
+            <div id="weather-city" style="font-size:11px; color:#a1a1aa; margin-top:2px;">Череповец</div>
           </div>
         </div>
         <button class="pill-btn" onclick="loadWeather()">Обновить</button>
@@ -207,8 +207,8 @@
   </div>
 
   <div id="pet-zone" title="ЛКМ — погладить / тащить, ПКМ — закрыть">
-    <svg id="pet" viewBox="0 0 11 9" xmlns="http://w3.org">
-      <path fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
+    <svg id="pet" viewBox="0 0 11 9" xmlns="http://www.w3.org/2000/svg">
+      <path id="pet-body" fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
       <path fill="#1E1E24" d="M3,3h1v2h-1z M7,3h1v2h-1z"/>
     </svg>
   </div>
@@ -247,10 +247,25 @@
       });
     });
 
+    let cfg = { pet_color: '#FF8C42', pet_walk: true, city: 'Череповец', lat: 59.13, lon: 37.90, always_on_top: true };
+    async function syncSettings() {
+      try {
+        const next = await invoke('read_settings');
+        const cityChanged = next.city !== cfg.city;
+        cfg = next;
+        document.getElementById('pet-body').setAttribute('fill', cfg.pet_color);
+        document.getElementById('weather-city').textContent = cfg.city;
+        await appWindow.setAlwaysOnTop(cfg.always_on_top);
+        if (cityChanged) loadWeather();
+      } catch (e) {}
+    }
+    setInterval(syncSettings, 1500);
+    syncSettings();
+
     const petSvg = document.getElementById('pet');
     function spawnHearts() {
       for (let i = 0; i < 3; i++) {
-        const heart = document.createElementNS('http://w3.org', 'svg');
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         heart.setAttribute('viewBox', '0 0 7 6');
         heart.classList.add('heart');
         heart.style.left = (10 + Math.random() * 35) + 'px';
@@ -263,7 +278,7 @@
 
     let petX = 195;
     setInterval(() => {
-      if (Math.random() > 0.45) {
+      if (cfg.pet_walk && Math.random() > 0.45) {
         const step = (Math.random() - 0.5) * 120;
         petX = Math.max(40, Math.min(350, petX + step));
         petSvg.style.transform = step < 0 ? 'scaleX(-1)' : 'scaleX(1)';
@@ -324,7 +339,7 @@
 
     async function loadWeather() {
       try {
-        const res = await fetch('https://open-meteo.com');
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat}&longitude=${cfg.lon}&current=temperature_2m,weather_code`);
         const data = await res.json();
         const t = Math.round(data.current.temperature_2m);
         const code = data.current.weather_code;
