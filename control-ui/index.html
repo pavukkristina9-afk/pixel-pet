@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #141418;
+      color: #f4f4f5;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h2 { font-size: 16px; font-weight: 600; color: #FF8C42; display: flex; align-items: center; justify-content: space-between; }
+    .badge { font-size: 11px; background: rgba(255,140,66,0.15); color: #FF8C42; padding: 2px 8px; border-radius: 10px; }
+
+    .card {
+      background: #1e1e24;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+    .colors { display: flex; gap: 8px; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+      border: 2px solid transparent; transition: 0.15s;
+    }
+    .swatch.active { border-color: #fff; transform: scale(1.12); }
+
+    select, input[type="checkbox"] { accent-color: #FF8C42; cursor: pointer; }
+    select {
+      background: #27272f; color: #fff; border: 1px solid rgba(255,255,255,0.12);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; outline: none;
+    }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      border: none; border-radius: 10px; padding: 10px; font-size: 12px;
+      font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { background: #FF8C42; color: #141418; }
+    .btn-primary:hover { background: #ffa060; }
+    .btn-secondary { background: #27272f; color: #e4e4e7; }
+    .btn-secondary:hover { background: #32323c; }
+    .hint { font-size: 11px; color: #71717a; text-align: center; }
+  </style>
+</head>
+<body>
+  <h2>PixelPet Control <span class="badge">v0.1</span></h2>
+
+  <div class="card">
+    <div class="row">
+      <span>Цвет пиксельного котика</span>
+      <div class="colors" id="colors">
+        <div class="swatch" data-color="#FF8C42" style="background:#FF8C42"></div>
+        <div class="swatch" data-color="#F4F4F5" style="background:#F4F4F5"></div>
+        <div class="swatch" data-color="#38BDF8" style="background:#38BDF8"></div>
+        <div class="swatch" data-color="#F472B6" style="background:#F472B6"></div>
+        <div class="swatch" data-color="#A78BFA" style="background:#A78BFA"></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <span>Прогулка котика по экрану</span>
+      <input type="checkbox" id="pet_walk" />
+    </div>
+
+    <div class="row">
+      <span>Поверх всех окон</span>
+      <input type="checkbox" id="always_on_top" />
+    </div>
+
+    <div class="row">
+      <span>Город для погоды</span>
+      <select id="city_select">
+        <option value="Череповец|59.13|37.90">Череповец</option>
+        <option value="Москва|55.75|37.61">Москва</option>
+        <option value="Санкт-Петербург|59.93|30.33">Санкт-Петербург</option>
+        <option value="Вологда|59.22|39.89">Вологда</option>
+        <option value="Екатеринбург|56.83|60.60">Екатеринбург</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" onclick="startWidget()">Запустить виджет</button>
+    <button class="btn-secondary" onclick="stopWidget()">Остановить виджет</button>
+  </div>
+
+  <div id="status" class="hint">При закрытии окна пульт сворачивается в трей возле часов</div>
+
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    let cfg = { pet_color: '#FF8C42', pet_walk: true, city: 'Череповец', lat: 59.13, lon: 37.90, always_on_top: true };
+
+    async function init() {
+      cfg = await invoke('load_settings');
+      document.getElementById('pet_walk').checked = cfg.pet_walk;
+      document.getElementById('always_on_top').checked = cfg.always_on_top;
+      document.querySelectorAll('.swatch').forEach(el => {
+        el.classList.toggle('active', el.dataset.color === cfg.pet_color);
+      });
+      const sel = document.getElementById('city_select');
+      for (let opt of sel.options) {
+        if (opt.value.startsWith(cfg.city + '|')) sel.value = opt.value;
+      }
+    }
+
+    async function persist() {
+      await invoke('save_settings', { cfg });
+      document.getElementById('status').textContent = 'Настройки применены к виджету!';
+    }
+
+    document.querySelectorAll('.swatch').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        el.classList.add('active');
+        cfg.pet_color = el.dataset.color;
+        persist();
+      });
+    });
+
+    document.getElementById('pet_walk').addEventListener('change', (e) => {
+      cfg.pet_walk = e.target.checked;
+      persist();
+    });
+
+    document.getElementById('always_on_top').addEventListener('change', (e) => {
+      cfg.always_on_top = e.target.checked;
+      persist();
+    });
+
+    document.getElementById('city_select').addEventListener('change', (e) => {
+      const [city, lat, lon] = e.target.value.split('|');
+      cfg.city = city;
+      cfg.lat = parseFloat(lat);
+      cfg.lon = parseFloat(lon);
+      persist();
+    });
+
+    async function startWidget() {
+      try {
+        const msg = await invoke('launch_widget');
+        document.getElementById('status').textContent = msg;
+      } catch (e) {
+        document.getElementById('status').textContent = e;
+      }
+    }
+
+    async function stopWidget() {
+      await invoke('stop_widget');
+      document.getElementById('status').textContent = 'Виджет остановлен';
+    }
+
+    init();
+  </script>
+</body>
+</html>
