@@ -18,15 +18,14 @@
       width: 260px;
       height: 36px;
       background: rgba(18, 18, 22, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 20px;
       color: #fff;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      z-index: 10;
     }
 
     #island.expanded {
@@ -59,7 +58,7 @@
       flex-direction: column;
       gap: 10px;
       opacity: 0;
-      transition: opacity 0.2s;
+      transition: opacity 0.18s;
       height: 100%;
     }
     #island.expanded .island-body { opacity: 1; }
@@ -84,7 +83,7 @@
     }
     .btn:hover { background: #FF8C42; color: #121216; }
 
-    .timer-display { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .timer-display { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .timer-controls { display: flex; gap: 6px; }
     .pill-btn {
       background: rgba(255,255,255,0.1); border: none; color: #fff;
@@ -112,21 +111,20 @@
     #pet-zone {
       position: absolute;
       top: 42px;
-      left: 315px;
+      left: 195px;
       width: 70px;
-      height: 75px;
+      height: 68px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
       cursor: grab;
-      transition: left 0.4s linear, top 0.28s;
-      z-index: 20;
+      transition: left 0.4s linear, top 0.25s;
     }
     #pet-zone:active { cursor: grabbing; }
 
     #pet {
-      width: 55px;
-      height: 45px;
+      width: 50px;
+      height: 41px;
       image-rendering: pixelated;
       animation: idle 0.8s steps(2) infinite;
     }
@@ -141,13 +139,13 @@
     }
     @keyframes floatUp {
       0% { opacity: 1; transform: translateY(0) scale(0.8); }
-      100% { opacity: 0; transform: translateY(-40px) scale(1.2); }
+      100% { opacity: 0; transform: translateY(-35px) scale(1.2); }
     }
   </style>
 </head>
 <body>
 
-  <div id="island" class="interactive">
+  <div id="island">
     <div class="island-bar">
       <div class="bar-left">
         <div id="music-dot" class="dot"></div>
@@ -204,34 +202,41 @@
           <input id="todo-input" class="todo-input" placeholder="Новая задача + Enter..." />
         </div>
         <div id="todo-list" class="todo-list"></div>
-      </div>  <script>
-    const { getCurrentWindow } = window.__TAURI__.window;
+      </div>
+    </div>
+  </div>
+
+  <div id="pet-zone" title="ЛКМ — погладить / тащить, ПКМ — закрыть">
+    <svg id="pet" viewBox="0 0 11 9" xmlns="http://w3.org">
+      <path fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
+      <path fill="#1E1E24" d="M3,3h1v2h-1z M7,3h1v2h-1z"/>
+    </svg>
+  </div>
+
+  <script>
+    const { getCurrentWindow, LogicalSize } = window.__TAURI__.window;
     const { invoke } = window.__TAURI__.core;
     const appWindow = getCurrentWindow();
-
-    let isIgnoring = false;
-    document.addEventListener('mousemove', async (e) => {
-      const overInteractive = e.target.closest('.interactive');
-      if (overInteractive && isIgnoring) {
-        isIgnoring = false;
-        await appWindow.setIgnoreCursorEvents(false);
-      } else if (!overInteractive && !isIgnoring) {
-        isIgnoring = true;
-        await appWindow.setIgnoreCursorEvents(true);
-      }
-    });
 
     document.addEventListener('contextmenu', (e) => e.preventDefault());
 
     const island = document.getElementById('island');
     const petZone = document.getElementById('pet-zone');
-    island.addEventListener('mouseenter', () => {
+
+    island.addEventListener('mouseenter', async () => {
+      await appWindow.setSize(new LogicalSize(460, 265));
       island.classList.add('expanded');
       petZone.style.top = '192px';
     });
-    island.addEventListener('mouseleave', () => {
+
+    island.addEventListener('mouseleave', async () => {
       island.classList.remove('expanded');
       petZone.style.top = '42px';
+      setTimeout(async () => {
+        if (!island.classList.contains('expanded')) {
+          await appWindow.setSize(new LogicalSize(460, 115));
+        }
+      }, 260);
     });
 
     document.querySelectorAll('.tab').forEach(tab => {
@@ -249,18 +254,18 @@
         heart.setAttribute('viewBox', '0 0 7 6');
         heart.classList.add('heart');
         heart.style.left = (10 + Math.random() * 35) + 'px';
-        heart.style.bottom = '45px';
+        heart.style.bottom = '42px';
         heart.innerHTML = '<path fill="#FF5A78" d="M1,0h2v1h-2z M4,0h2v1h-2z M0,1h7v2h-7z M1,3h5v1h-5z M2,4h3v1h-3z M3,5h1v1h-1z"/>';
         petZone.appendChild(heart);
         setTimeout(() => heart.remove(), 900);
       }
     }
 
-    let petX = 315;
+    let petX = 195;
     setInterval(() => {
       if (Math.random() > 0.45) {
-        const step = (Math.random() - 0.5) * 140;
-        petX = Math.max(120, Math.min(520, petX + step));
+        const step = (Math.random() - 0.5) * 120;
+        petX = Math.max(40, Math.min(350, petX + step));
         petSvg.style.transform = step < 0 ? 'scaleX(-1)' : 'scaleX(1)';
         petZone.style.left = petX + 'px';
       }
@@ -359,13 +364,3 @@
   </script>
 </body>
 </html>
-
-    </div>
-  </div>
-
-  <div id="pet-zone" class="interactive" title="ЛКМ — погладить / тащить, ПКМ — закрыть">
-    <svg id="pet" viewBox="0 0 11 9" xmlns="http://w3.org">
-      <path fill="#FF8C42" d="M1,0h1v1h-1z M9,0h1v1h-1z M1,1h2v1h-2z M8,1h2v1h-2z M1,2h9v1h-9z M0,3h11v3h-11z M1,6h9v1h-9z M2,7h2v2h-2z M7,7h2v2h-2z"/>
-      <path fill="#1E1E24" d="M3,3h1v2h-1z M7,3h1v2h-1z"/>
-    </svg>
-  </div>
